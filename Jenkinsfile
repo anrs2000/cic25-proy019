@@ -44,17 +44,26 @@ pipeline {
             }
         }
 
+        // Quiero construir un proyecto angular en la carpeta front, con un node llamado node18, reconstruyendo antes las dependencias
+        stage('Install Dependencies') {
+            steps {
+                nodejs(nodeJSInstallationName: 'node18') {
+                    sh 'cd front && npm install && npx ng build'
+                }
+            }
+        }
+
         stage('Compile') {
             steps {
                 echo '🔨 Compilando el proyecto...'
-                sh 'mvn clean compile'
+                sh 'cd back && mvn clean compile'
             }
         }
         
         stage('Test') {
             steps {
                 echo '🧪 Ejecutando tests...'
-                sh 'mvn org.jacoco:jacoco-maven-plugin:0.8.8:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.8:report'
+                sh 'cd back && mvn org.jacoco:jacoco-maven-plugin:0.8.8:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.8:report'
             }
             post {
                 always {
@@ -65,7 +74,7 @@ pipeline {
                         allowMissing: true,
                         alwaysLinkToLastBuild: true,
                         keepAll: true,
-                        reportDir: 'target/site/jacoco',
+                        reportDir: 'back/target/site/jacoco',
                         reportFiles: 'index.html',
                         reportName: 'JaCoCo Coverage Report'
                     ])
@@ -77,7 +86,7 @@ pipeline {
                 echo '🔍 Análisis de calidad con SonarQube...'
                 withSonarQubeEnv('Sonarqube') { // Nombre configurado en Jenkins
                     sh '''
-                        mvn sonar:sonar \
+                        cd back && mvn sonar:sonar \
                         -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
                         -Dsonar.projectName="${SONAR_PROJECT_NAME}" \
                         -Dsonar.host.url=${SONAR_HOST_URL} \
